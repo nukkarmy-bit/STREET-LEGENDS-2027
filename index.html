@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>STREET LEGENDS 2027 — Web Prototype</title>
+<style>
+:root{--lime:#b7ff35;--dark:#08111c;--panel:rgba(5,12,22,.78)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08111c;color:#fff;font-family:system-ui,-apple-system,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#top{position:fixed;top:env(safe-area-inset-top,10px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;pointer-events:none}
+.brand{font-weight:900;letter-spacing:1px;font-size:14px;text-shadow:0 2px 8px #000}.brand span{color:var(--lime)}
+#score{background:var(--panel);border:1px solid #ffffff35;border-radius:14px;padding:8px 14px;font-weight:900;font-variant-numeric:tabular-nums}
+#hint{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:var(--panel);padding:6px 10px;border-radius:10px;font-size:11px;color:#dce8f2;white-space:nowrap;pointer-events:none}
+#joystick{position:fixed;left:22px;bottom:calc(26px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff55;touch-action:none}
+#knob{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#d9ff9a;border:3px solid #fff;box-shadow:0 3px 14px #0008}
+#kick{position:fixed;right:24px;bottom:calc(42px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;border:3px solid #fff;background:linear-gradient(145deg,#d6ff6a,#7cbf17);color:#102000;font-weight:1000;font-size:15px;box-shadow:0 5px 18px #0008;touch-action:none}
+#camera{position:fixed;right:22px;bottom:calc(145px + env(safe-area-inset-bottom));border:1px solid #ffffff77;background:var(--panel);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700}
+#message{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font-size:28px;font-weight:1000;text-align:center;text-shadow:0 3px 15px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+#footer{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:9px;color:#d8e2ed99;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top"><div class="brand">STREET <span>LEGENDS</span> 2027</div><div id="score">BLUE 0 — 0 RED</div></div>
+<div id="hint">Gerakkan joystick • Dekati bola • Tekan TENDANG</div>
+<div id="joystick"><div id="knob"></div></div>
+<button id="kick">TENDANG</button>
+<button id="camera">KAMERA: IKUT</button>
+<div id="message"></div><div id="footer">PROTOTAIP WEB 3D • VERSI AWAL</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const mount=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91b9c6); scene.fog=new THREE.Fog(0x91b9c6,24,58);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x34402c,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-7,13,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const turf=mat(0x315c43),line=mat(0xe8f1df),blue=mat(0x2479e8),red=mat(0xe34b43),skin=mat(0xc58c62),dark=mat(0x17212b),ballMat=mat(0xf4f3e9,.5);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(23,36),turf);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function box(w,h,d,material,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function lineSeg(x1,z1,x2,z2){let dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);let o=new THREE.Mesh(new THREE.BoxGeometry(.09,.025,len),line);o.position.set((x1+x2)/2,.025,(z1+z2)/2);o.rotation.y=Math.atan2(dx,dz);scene.add(o)}
+lineSeg(-11,-17,11,-17);lineSeg(-11,17,11,17);lineSeg(-11,-17,-11,17);lineSeg(11,-17,11,17);lineSeg(-11,0,11,0);
+const circle=new THREE.Mesh(new THREE.RingGeometry(3.2,3.3,48),line);circle.rotation.x=-Math.PI/2;circle.position.y=.03;scene.add(circle);
+for(const z of [-17,17]){box(7,2.4,.35,mat(0x18212a),0,1.2,z);box(5,.18,.25,mat(0xffffff),0,2.5,z);box(.18,2.5,.25,mat(0xffffff),-2.5,1.25,z);box(.18,2.5,.25,mat(0xffffff),2.5,1.25,z)}
+// Urban arena walls, lights and distant buildings
+for(let i=0;i<9;i++){let h=5+(i%4)*1.8;box(2.2,h,.7,mat(i%2?0x455362:0x596574),-13, h/2-0.1,-16+i*4);box(2.2,h,.7,mat(i%2?0x455362:0x596574),13,h/2-0.1,-16+i*4)}
+for(let z of [-12,12]){box(.18,7,.18,mat(0x263341),-10,3.5,z);box(.18,7,.18,mat(0x263341),10,3.5,z);let lamp=new THREE.PointLight(0xfff2c6,18,18);lamp.position.set(0,6.5,z);scene.add(lamp)}
+function makePlayer(color,x,z){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.65,4,8),color);body.position.y=1.05;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skin);head.position.y=1.78;head.castShadow=true;g.add(head);let legmat=dark;for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.62,8),legmat);leg.position.set(s*.19,.38,0);g.add(leg)}g.position.set(x,0,z);scene.add(g);return g}
+const human=makePlayer(blue,-2,7);
+const teammates=[makePlayer(blue,4,10),makePlayer(blue,-6,1)];
+const opponents=[makePlayer(red,-3,-7),makePlayer(red,4,-10),makePlayer(red,7,-2)];
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),ballMat);ball.position.set(0,.43,5);ball.castShadow=true;scene.add(ball);
+const seams=new THREE.Group();for(let i=0;i<3;i++){let ring=new THREE.Mesh(new THREE.TorusGeometry(.421,.012,5,24),mat(0x252525));ring.rotation.x=Math.PI/2;ring.rotation.y=i*1.05;seams.add(ring)}ball.add(seams);
+let vel=new THREE.Vector3(),move=new THREE.Vector2(),camMode=0,blueScore=0,redScore=0,lastKick=0;
+const score=document.getElementById('score'),message=document.getElementById('message');
+function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,1100)}
+const joy=document.getElementById('joystick'),knob=document.getElementById('knob');let joyId=null;
+function joyMove(e){let r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=43,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}move.set(dx/max,-dy/max);knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;move.set(0,0);knob.style.transform='translate(0,0)'}}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+function kick(){let d=new THREE.Vector3().subVectors(ball.position,human.position);d.y=0;if(d.length()<2.4){d.normalize();vel.add(new THREE.Vector3(d.x*10,2.5,d.z*10));say('TENDANG!')}else say('DEKATI BOLA!')}
+document.getElementById('kick').addEventListener('pointerdown',e=>{e.preventDefault();kick()});
+document.getElementById('camera').onclick=()=>{camMode=(camMode+1)%3;document.getElementById('camera').textContent=['KAMERA: IKUT','KAMERA: SISI','KAMERA: ATAS'][camMode]};
+function resetBall(){ball.position.set(0,.43,0);vel.set(0,0,0);human.position.set(-2,7,0);say('MULA SEMULA!')}
+function goal(team){if(team==='blue')blueScore++;else redScore++;score.textContent=`BLUE ${blueScore} — ${redScore} RED`;say(team==='blue'?'GOAL BLUE!':'GOAL RED!');resetBall()}
+function clampPlayer(p){p.position.x=THREE.MathUtils.clamp(p.position.x,-10,10);p.position.z=THREE.MathUtils.clamp(p.position.z,-16,16)}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.035);
+let dir=new THREE.Vector3(move.x,0,-move.y);if(dir.length()>1)dir.normalize();human.position.addScaledVector(dir,6*dt);if(dir.lengthSq()>.01)human.rotation.y=Math.atan2(dir.x,dir.z);clampPlayer(human);
+teammates.forEach((p,i)=>{let target=new THREE.Vector3(i===0?4:-6,0, i===0?8:1);p.position.lerp(target,.5*dt);});
+opponents.forEach((p,i)=>{let target=new THREE.Vector3(ball.position.x+(i-1)*2,0,Math.min(-1,ball.position.z-3+i));p.position.lerp(target,.45*dt);let d=new THREE.Vector3().subVectors(ball.position,p.position);d.y=0;if(d.length()<1.25&&Math.random()<.035){vel.add(new THREE.Vector3(d.x*2,1,d.z*4))}});
+ball.position.addScaledVector(vel,dt);vel.y-=9.8*dt;if(ball.position.y<.43){ball.position.y=.43;if(vel.y<0)vel.y*=-.48}vel.multiplyScalar(Math.pow(.985,dt*60));ball.rotation.x+=vel.z*dt*1.7;ball.rotation.z-=vel.x*dt*1.7;
+if(Math.abs(ball.position.x)>10.6){ball.position.x=Math.sign(ball.position.x)*10.6;vel.x*=-.65}
+if(ball.position.z<-16.6&&Math.abs(ball.position.x)<2.5)goal('blue');else if(ball.position.z>16.6&&Math.abs(ball.position.x)<2.5)goal('red');else if(Math.abs(ball.position.z)>17){ball.position.z=Math.sign(ball.position.z)*17;vel.z*=-.65}
+let targetCam;if(camMode===0)targetCam=new THREE.Vector3(human.position.x,8,human.position.z+10);else if(camMode===1)targetCam=new THREE.Vector3(human.position.x+11,7,human.position.z+5);else targetCam=new THREE.Vector3(0,23,1);
+camera.position.lerp(targetCam,.06);let look=camMode===2?new THREE.Vector3(0,0,0):new THREE.Vector3(human.position.x,0,human.position.z-3);camera.lookAt(look);renderer.render(scene,camera)}
+camera.position.set(0,9,18);animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
